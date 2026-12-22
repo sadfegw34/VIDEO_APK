@@ -28,6 +28,9 @@ class CameraService : LifecycleService() {
 
     private var surfaceProvider: Preview.SurfaceProvider? = null
 
+    private var cameraSelector =
+        CameraSelector.DEFAULT_BACK_CAMERA
+
     private var initializing = false
     private var destroyed = false
 
@@ -48,6 +51,41 @@ class CameraService : LifecycleService() {
     fun detachPreview() {
         surfaceProvider = null
         preview?.setSurfaceProvider(null)
+    }
+
+    fun switchCamera() {
+
+        if (state != "idle" || initializing) {
+            showMessage("녹화 종료 후 전환하세요.")
+            return
+        }
+
+        val provider = cameraProvider ?: return
+
+        val nextCamera = if (
+            cameraSelector == CameraSelector.DEFAULT_BACK_CAMERA
+        ) {
+            CameraSelector.DEFAULT_FRONT_CAMERA
+        } else {
+            CameraSelector.DEFAULT_BACK_CAMERA
+        }
+
+        try {
+
+            if (!provider.hasCamera(nextCamera)) {
+                showMessage("사용 가능한 카메라가 없습니다.")
+                return
+            }
+
+            cameraSelector = nextCamera
+
+            videoCapture = null
+
+            initializeCamera()
+
+        } catch (e: Exception) {
+            showMessage("카메라 전환 실패: ${e.message}")
+        }
     }
 
     private fun initializeCamera() {
@@ -97,7 +135,7 @@ class CameraService : LifecycleService() {
 
                 provider.bindToLifecycle(
                     this,
-                    CameraSelector.DEFAULT_BACK_CAMERA,
+                    cameraSelector,
                     preview!!,
                     capture
                 )
@@ -108,9 +146,14 @@ class CameraService : LifecycleService() {
                 startIfReady()
 
             } catch (e: Exception) {
+
                 initializing = false
                 videoCapture = null
-                showMessage("카메라 오류: ${e.message}")
+
+                showMessage(
+                    "카메라 오류: ${e.message}"
+                )
+
                 finishRecording()
             }
 
@@ -146,9 +189,11 @@ class CameraService : LifecycleService() {
                         startIfReady()
 
                     } catch (e: Exception) {
+
                         showMessage(
                             "녹화 시작 실패: ${e.message}"
                         )
+
                         finishRecording()
                     }
                 }
@@ -234,10 +279,13 @@ class CameraService : LifecycleService() {
                             recording = null
 
                             if (!event.hasError()) {
+
                                 showMessage(
                                     "갤러리에 영상 저장 완료"
                                 )
+
                             } else {
+
                                 showMessage(
                                     "녹화 종료 오류: ${event.error}"
                                 )
@@ -250,7 +298,10 @@ class CameraService : LifecycleService() {
 
         } catch (e: Exception) {
 
-            showMessage("녹화 오류: ${e.message}")
+            showMessage(
+                "녹화 오류: ${e.message}"
+            )
+
             finishRecording()
         }
     }
@@ -267,6 +318,7 @@ class CameraService : LifecycleService() {
             current.stop()
 
         } else {
+
             finishRecording()
         }
     }
@@ -345,7 +397,9 @@ class CameraService : LifecycleService() {
     }
 
     override fun onTaskRemoved(rootIntent: Intent?) {
+
         stopRecording()
+
         super.onTaskRemoved(rootIntent)
     }
 
