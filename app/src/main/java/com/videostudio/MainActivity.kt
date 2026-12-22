@@ -143,6 +143,7 @@ class MainActivity : Activity() {
 
         previewFrame = FrameLayout(this).apply {
             setBackgroundColor(Color.rgb(25, 25, 25))
+            contentDescription = "카메라 미리보기"
         }
 
         preview = PreviewView(this).apply {
@@ -184,8 +185,19 @@ class MainActivity : Activity() {
                 )
             } else {
                 hidden = !hidden
-                preview.alpha = if (hidden) 0f else 1f
+
+                previewFrame.alpha =
+                    if (hidden) 0f else 1f
             }
+        }
+
+        previewFrame.setOnLongClickListener {
+
+            if (!hidden && hasCameraPermission()) {
+                cameraService?.switchCamera()
+            }
+
+            true
         }
 
         setContentView(root)
@@ -268,6 +280,7 @@ class MainActivity : Activity() {
             startService(intent)
         } else {
             intent.action = "START_RECORDING"
+
             ContextCompat.startForegroundService(
                 this,
                 intent
